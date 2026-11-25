@@ -1,0 +1,342 @@
+{
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "product-document",
+      "path": "product/document.mjs",
+      "role": [
+        "双总线混音",
+        "源裁边与混音对齐",
+        "对白侧链",
+        "起压与回升",
+        "峰值与 PCM 裁限",
+        "导入文档"
+      ]
+    },
+    {
+      "id": "product-buses",
+      "path": "product/buses.mjs",
+      "role": [
+        "双总线混音",
+        "源裁边与混音对齐",
+        "对白侧链"
+      ]
+    },
+    {
+      "id": "product-mix",
+      "path": "product/mix.mjs",
+      "role": [
+        "双总线混音",
+        "源裁边与混音对齐",
+        "对白侧链",
+        "起压与回升",
+        "峰值与 PCM 裁限"
+      ]
+    },
+    {
+      "id": "product-wave-write",
+      "path": "product/wave-write.mjs",
+      "role": [
+        "双总线混音",
+        "峰值与 PCM 裁限"
+      ]
+    },
+    {
+      "id": "product-index",
+      "path": "product/index.mjs",
+      "role": [
+        "双总线混音",
+        "导入文档",
+        "冻结校样"
+      ]
+    },
+    {
+      "id": "product-wave-read",
+      "path": "product/wave-read.mjs",
+      "role": [
+        "源裁边与混音对齐"
+      ]
+    },
+    {
+      "id": "product-resample",
+      "path": "product/resample.mjs",
+      "role": [
+        "源裁边与混音对齐"
+      ]
+    },
+    {
+      "id": "product-detector",
+      "path": "product/detector.mjs",
+      "role": [
+        "对白侧链",
+        "起压与回升"
+      ]
+    },
+    {
+      "id": "product-envelope",
+      "path": "product/envelope.mjs",
+      "role": [
+        "对白侧链",
+        "起压与回升"
+      ]
+    },
+    {
+      "id": "product-meters",
+      "path": "product/meters.mjs",
+      "role": [
+        "峰值与 PCM 裁限"
+      ]
+    },
+    {
+      "id": "server-router",
+      "path": "server/router.mjs",
+      "role": [
+        "导入文档",
+        "冻结校样",
+        "下载版本产物",
+        "重启后复取",
+        "完整性复核"
+      ]
+    },
+    {
+      "id": "server-request-body",
+      "path": "server/request-body.mjs",
+      "role": [
+        "导入文档"
+      ]
+    },
+    {
+      "id": "server-library",
+      "path": "server/library.mjs",
+      "role": [
+        "冻结校样",
+        "下载版本产物",
+        "重启后复取",
+        "完整性复核"
+      ]
+    },
+    {
+      "id": "server-canonical",
+      "path": "server/canonical.mjs",
+      "role": [
+        "冻结校样",
+        "下载版本产物",
+        "重启后复取",
+        "完整性复核"
+      ]
+    },
+    {
+      "id": "server-atomic-write",
+      "path": "server/atomic-write.mjs",
+      "role": [
+        "冻结校样"
+      ]
+    },
+    {
+      "id": "server-environment",
+      "path": "server/environment.mjs",
+      "role": [
+        "重启后复取"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "proof",
+      "name": "双总线混音",
+      "entry": "POST /api/preview",
+      "success": "生成指定采样率的立体声 PCM WAV 与波形",
+      "failure": "无效声源或时间线不产出校样",
+      "verification": "node tools/workflow.mjs proof",
+      "steps": [
+        "从 POST /api/preview 提交或读取数据",
+        "生成指定采样率的立体声 PCM WAV 与波形"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-buses",
+        "product-mix",
+        "product-wave-write",
+        "product-index"
+      ]
+    },
+    {
+      "id": "trim",
+      "name": "源裁边与混音对齐",
+      "entry": "POST /api/preview 的 tracks",
+      "success": "严格按源选段和全局节目刻度重采样",
+      "failure": "源读越界或节目段过长拒绝",
+      "verification": "node tools/workflow.mjs trim",
+      "steps": [
+        "从 POST /api/preview 的 tracks 提交或读取数据",
+        "严格按源选段和全局节目刻度重采样"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-wave-read",
+        "product-resample",
+        "product-buses",
+        "product-mix"
+      ]
+    },
+    {
+      "id": "duck",
+      "name": "对白侧链",
+      "entry": "POST /api/preview 的 duck.threshold、duck.depth",
+      "success": "对白检测只控制底声；无活动时底声保真",
+      "failure": "非法门限或压低深度拒绝",
+      "verification": "node tools/workflow.mjs duck",
+      "steps": [
+        "从 POST /api/preview 的 duck.threshold、duck.depth 提交或读取数据",
+        "对白检测只控制底声；无活动时底声保真"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-buses",
+        "product-detector",
+        "product-envelope",
+        "product-mix"
+      ]
+    },
+    {
+      "id": "slew",
+      "name": "起压与回升",
+      "entry": "POST /api/preview 的 duck.attack、duck.release",
+      "success": "在活动翻转时从当前增益沿各方向连续变化",
+      "failure": "非法时长拒绝；零时长立即到目标",
+      "verification": "node tools/workflow.mjs slew",
+      "steps": [
+        "从 POST /api/preview 的 duck.attack、duck.release 提交或读取数据",
+        "在活动翻转时从当前增益沿各方向连续变化"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-detector",
+        "product-envelope",
+        "product-mix"
+      ]
+    },
+    {
+      "id": "clipping",
+      "name": "峰值与 PCM 裁限",
+      "entry": "POST /api/preview 的 tracks.gain",
+      "success": "超幅以量化前信号计数，输出 WAV 饱和到合法值",
+      "failure": "非 PCM 输入拒绝",
+      "verification": "node tools/workflow.mjs clipping",
+      "steps": [
+        "从 POST /api/preview 的 tracks.gain 提交或读取数据",
+        "超幅以量化前信号计数，输出 WAV 饱和到合法值"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-mix",
+        "product-meters",
+        "product-wave-write"
+      ]
+    },
+    {
+      "id": "import",
+      "name": "导入文档",
+      "entry": "POST /api/preview",
+      "success": "规范输入进入校样计算",
+      "failure": "非法 UTF-8、JSON 或字段直接拒绝；不覆盖已有冻结资产",
+      "verification": "node tools/workflow.mjs import",
+      "steps": [
+        "从 POST /api/preview 提交或读取数据",
+        "规范输入进入校样计算"
+      ],
+      "module_ids": [
+        "server-router",
+        "server-request-body",
+        "product-document",
+        "product-index"
+      ]
+    },
+    {
+      "id": "freeze",
+      "name": "冻结校样",
+      "entry": "POST /api/library",
+      "success": "相同规范输入与产物复用同一摘要；并行提交只创建一次",
+      "failure": "无法规范化的草稿不会签发",
+      "verification": "node tools/workflow.mjs freeze",
+      "steps": [
+        "从 POST /api/library 提交或读取数据",
+        "相同规范输入与产物复用同一摘要；并行提交只创建一次"
+      ],
+      "module_ids": [
+        "server-router",
+        "product-index",
+        "server-library",
+        "server-canonical",
+        "server-atomic-write"
+      ]
+    },
+    {
+      "id": "download",
+      "name": "下载版本产物",
+      "entry": "GET /api/library/:id/asset",
+      "success": "返回冻结资产原始字节、正确媒体类型和文件名",
+      "failure": "不存在的资产返回 404",
+      "verification": "node tools/workflow.mjs download",
+      "steps": [
+        "从 GET /api/library/:id/asset 提交或读取数据",
+        "返回冻结资产原始字节、正确媒体类型和文件名"
+      ],
+      "module_ids": [
+        "server-router",
+        "server-library",
+        "server-canonical"
+      ]
+    },
+    {
+      "id": "reopen",
+      "name": "重启后复取",
+      "entry": "GET /api/library 与 GET /api/library/:id",
+      "success": "恢复已有规范文档及成品校样摘要",
+      "failure": "未知或无法读取的版本不会替换当前校样",
+      "verification": "node tools/workflow.mjs reopen",
+      "steps": [
+        "从 GET /api/library 与 GET /api/library/:id 提交或读取数据",
+        "恢复已有规范文档及成品校样摘要"
+      ],
+      "module_ids": [
+        "server-environment",
+        "server-router",
+        "server-library",
+        "server-canonical"
+      ]
+    },
+    {
+      "id": "integrity",
+      "name": "完整性复核",
+      "entry": "GET /api/library/:id[/asset]",
+      "success": "元数据与媒体字节读取前均核对内容摘要",
+      "failure": "磁盘内容不匹配时返回 409",
+      "verification": "node tools/workflow.mjs integrity",
+      "steps": [
+        "从 GET /api/library/:id[/asset] 提交或读取数据",
+        "元数据与媒体字节读取前均核对内容摘要"
+      ],
+      "module_ids": [
+        "server-router",
+        "server-library",
+        "server-canonical"
+      ]
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "policy_rules",
+      "time_semantics",
+      "state_machine",
+      "capacity",
+      "error_propagation",
+      "snapshot_consistency",
+      "export_freeze",
+      "recovery_rollback",
+      "versioning_audit",
+      "idempotency",
+      "concurrency"
+    ]
+  }
+}
