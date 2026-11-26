@@ -1,6 +1,13 @@
 import { amplitude } from './level.mjs';
+import { loopEnvelope } from './loop.mjs';
 
-export function envelope(detector,count,rate,{depth,attack,release}) {
+export function envelope(detector,count,rate,duck={},options={}) {
+  // Ordinary proofs/freeze use the default non-cyclic path.  Explicit loop
+  // callers can use the same familiar entry point with `{ loop: true }`.
+  if (options === true || options.loop || options.closed || options.cyclic) {
+    return loopEnvelope(detector,count,rate,{...duck,...(options === true ? {loop:true} : options)});
+  }
+  const {depth,attack,release}=duck;
   const floor=amplitude(-depth), span=1-floor;
   const down=attack ? span/(rate*attack/1000) : span;
   const up=release ? span/(rate*release/1000) : span;
@@ -12,3 +19,5 @@ export function envelope(detector,count,rate,{depth,attack,release}) {
   }
   return steps;
 }
+
+export * from './loop.mjs';

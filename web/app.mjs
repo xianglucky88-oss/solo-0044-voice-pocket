@@ -43,7 +43,13 @@ async function display(document,summary,blob) {
   url=URL.createObjectURL(blob);
   setDocument(document);
   stage.replaceChildren(); $('inspection').replaceChildren();
-  dispose=await present({stage,inspect:$('inspection'),summary,document,blob,url});
+  dispose=await present({
+    stage,inspect:$('inspection'),summary,document,blob,url,
+    audition:async(start,end)=>{
+      const loop=await post('/api/loop',{...parseDocument(editor.value),start,end});
+      return decode(loop.base64,metadata.asset);
+    },
+  });
 }
 
 function showDownload(id) {

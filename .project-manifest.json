@@ -81,6 +81,15 @@
       ]
     },
     {
+      "id": "product-loop",
+      "path": "product/loop.mjs",
+      "role": [
+        "工作台循环试听",
+        "对白侧链",
+        "起压与回升"
+      ]
+    },
+    {
       "id": "product-meters",
       "path": "product/meters.mjs",
       "role": [

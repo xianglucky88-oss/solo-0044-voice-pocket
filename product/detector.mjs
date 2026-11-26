@@ -9,3 +9,5 @@ export function detect([left,right],rate,threshold) {
   }
   return { flags,window };
 }
+
+export * from './loop.mjs';
