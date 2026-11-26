@@ -21,3 +21,14 @@ export async function readDocument(req, limit = 6 * 1024 * 1024) {
   }
   return object(value, '工作文档');
 }
+
+export async function readRaw(req, limit = 6 * 1024 * 1024) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size <= limit) chunks.push(chunk);
+  }
+  if (size > limit) throw new InputError('文件超过上传上限', 413);
+  return Buffer.concat(chunks);
+}

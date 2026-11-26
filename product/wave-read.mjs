@@ -1,4 +1,5 @@
 import { requireThat } from '../server/input.mjs';
+import { readMarkedWav } from './marked-wav.mjs';
 
 export function decodeWave(value) {
   requireThat(typeof value==='string' && value.length<=2_800_000 && /^[A-Za-z0-9+/]+={0,2}$/.test(value) && value.length%4===0,'WAV 需要标准 Base64');
@@ -25,5 +26,19 @@ export function decodeWave(value) {
   requireThat(format && data && data.length>0 && data.length%(format.channels*2)===0,'WAV PCM 帧不完整');
   const frames=data.length/(format.channels*2);
   requireThat(frames<=format.rate*12,'单个声音最长 12 秒');
-  return { ...format, frames, sample:(i,c)=>data.readInt16LE((i*format.channels+c)*2)/32768 };
+
+  // Marker metadata is optional and must never break classic callers.
+  let cuePoints=[], ltxt=[], regions=[], cues=[], ambiguities=[];
+  try {
+    const marked=readMarkedWav(bytes);
+    cuePoints=marked.cues;
+    ltxt=marked.regions;
+    regions=marked.regions;
+    ambiguities=marked.ambiguities;
+    const lengthById=new Map(marked.regions.map(r=>[r.id,r.length]));
+    cues=marked.cues.map(cue=>({id:cue.id,start:cue.start,sampleOffset:cue.sampleOffset,position:cue.position,length:lengthById.get(cue.id)??null}));
+  } catch { /* classic WAV without usable markers */ }
+
+  return { ...format, frames, cuePoints, ltxt, regions, cues, marks:cues, ambiguities,
+    sample:(i,c)=>data.readInt16LE((i*format.channels+c)*2)/32768 };
 }

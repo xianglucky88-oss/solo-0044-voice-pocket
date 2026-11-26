@@ -138,6 +138,48 @@
       "role": [
         "重启后复取"
       ]
+    },
+    {
+      "id": "product-marked-wav",
+      "path": "product/marked-wav.mjs",
+      "role": [
+        "标记读取",
+        "标记写出",
+        "重排交接"
+      ]
+    },
+    {
+      "id": "product-conform",
+      "path": "product/conform.mjs",
+      "role": [
+        "重排交接",
+        "换率对齐",
+        "帧算术"
+      ]
+    },
+    {
+      "id": "product-band-resample",
+      "path": "product/band-resample.mjs",
+      "role": [
+        "抗混叠降采样",
+        "重排交接"
+      ]
+    },
+    {
+      "id": "product-conform-job",
+      "path": "product/conform-job.mjs",
+      "role": [
+        "重排交接",
+        "HTTP 适配"
+      ]
+    },
+    {
+      "id": "product-handoff-api",
+      "path": "product/handoff-api.mjs",
+      "role": [
+        "重排交接",
+        "交接 API"
+      ]
     }
   ],
   "workflows": [
@@ -321,6 +363,21 @@
         "server-router",
         "server-library",
         "server-canonical"
+      ]
+    },
+    {
+      "id": "marker-conform",
+      "name": "标记重排与交接",
+      "entry": "POST /api/conform 或 node tools/conform.mjs",
+      "success": "按 cue/adtl 标识重排、重复入选，输出带独立新标记的立体声 WAV，帧起点 0/1203/2405、共 3607，DSP 容差达标",
+      "failure": "标识歧义/缺失、越源末尾、空成品段或交接超限时说明原因且不交半成品",
+      "verification": "node tools/conform-check.mjs",
+      "module_ids": [
+        "product-marked-wav",
+        "product-conform",
+        "product-band-resample",
+        "product-wave-read",
+        "product-wave-write"
       ]
     }
   ],

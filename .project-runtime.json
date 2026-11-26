@@ -48,6 +48,14 @@
     {
       "workflow_id": "integrity",
       "command": "node tools/workflow.mjs integrity"
+    },
+    {
+      "workflow_id": "marker-conform",
+      "command": "node tools/conform-check.mjs"
+    },
+    {
+      "workflow_id": "marker-conform-http",
+      "command": "node tools/conform-http-check.mjs"
     }
   ]
 }

@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { start } from '../server.mjs';
 import { checks } from './product-checks.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+function runSelfCheck(file) {
+  const result = spawnSync(process.execPath, [join(root, file)], { stdio: 'inherit' });
+  assert.equal(result.status, 0, `${file} 自检失败`);
+}
 
 const storage=await mkdtemp(join(tmpdir(),'media-workflow-'));
 let server;
@@ -59,6 +67,12 @@ try {
       await read(await get(`/api/library/${id}`),409);
       await read(await get(`/api/library/${id}/asset`),409);
     },
+    conform: async()=>runSelfCheck('tools/conform-check.mjs'),
+    'marker-conform': async()=>runSelfCheck('tools/conform-check.mjs'),
+    markers: async()=>runSelfCheck('tools/conform-check.mjs'),
+    handoff: async()=>runSelfCheck('tools/conform-check.mjs'),
+    resequence: async()=>runSelfCheck('tools/conform-check.mjs'),
+    'conform-http': async()=>runSelfCheck('tools/conform-http-check.mjs'),
     ...checks({document, preview, rejected}),
   };
   const name=process.argv[2]??'proof';

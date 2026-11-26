@@ -3,6 +3,7 @@ import { mix } from './mix.mjs';
 export { metadata } from './config.mjs';
 export { normalize } from './document.mjs';
 export { demo } from './demo.mjs';
+export * from './surface.mjs';
 
 export function render(document) {
   const { left,right,report }=mix(document);

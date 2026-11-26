@@ -9,6 +9,9 @@
   "scripts": {
     "start": "node server/boot.mjs",
     "check": "node tools/check.mjs",
-    "demo": "node tools/workflow.mjs"
+    "demo": "node tools/workflow.mjs",
+    "test": "node tools/conform-check.mjs && node tools/conform-http-check.mjs",
+    "conform": "node tools/conform.mjs",
+    "conform:check": "node tools/conform-check.mjs"
   }
 }
