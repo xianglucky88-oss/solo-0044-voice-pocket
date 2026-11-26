@@ -4,6 +4,7 @@ import { mountFields } from './fields.mjs';
 import { parseDocument, readFile, updateDocument } from './documents.mjs';
 import { refreshVersions } from './versions.mjs';
 import { fields, present, mountImport } from './surface.mjs';
+import { presentBlind } from './blind.mjs';
 
 const editor=$('document'), status=$('status'), stage=$('stage');
 const actions=['demo','freeze','render','import'].map($);
@@ -46,6 +47,22 @@ async function display(document,summary,blob) {
   dispose=await present({stage,inspect:$('inspection'),summary,document,blob,url});
 }
 
+async function displayBlind(document,payload) {
+  dispose?.();
+  if(url) URL.revokeObjectURL(url);
+  url=null;
+  setDocument(document);
+  stage.replaceChildren(); $('inspection').replaceChildren();
+  dispose=await presentBlind({
+    stage,
+    inspect:$('inspection'),
+    document,
+    blind:payload.blind,
+    ordinary:{summary:payload.summary,base64:payload.base64},
+    onOrdinary:()=>display(document,payload.summary,decode(payload.base64,metadata.asset)),
+  });
+}
+
 function showDownload(id) {
   $('download').href=`/api/library/${id}/asset`;
   $('download').hidden=false;
@@ -53,8 +70,9 @@ function showDownload(id) {
 
 async function preview(document) {
   $('download').hidden=true; note('正在生成校样…');
-  const {summary,base64}=await post('/api/preview',document);
-  await display(document,summary,decode(base64,metadata.asset));
+  const payload=await post('/api/preview',document);
+  if(payload.blind) await displayBlind(document,payload);
+  else await display(document,payload.summary,decode(payload.base64,metadata.asset));
   note('校样已更新');
 }
 
