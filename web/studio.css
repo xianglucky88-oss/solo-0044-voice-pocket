@@ -1,5 +1,20 @@
 :root{--accent:#f1a7a0}
-.waveform{display:block;width:100%;aspect-ratio:910/348;cursor:crosshair}
+.wave-panel{min-width:0}
+.waveform{display:block;width:100%;aspect-ratio:910/330;cursor:crosshair;touch-action:none}
+.wave-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 12px 4px}
+.wave-toolbar label{color:var(--muted);font-size:13px}
+.wave-toolbar .gap-input{width:74px;min-height:28px;padding:3px 6px}
+.wave-toolbar .wave-hint{color:var(--muted);font-size:12px;flex:1 1 220px}
+.wave-toolbar .wave-reset{min-height:30px;padding:4px 10px;font-size:13px}
+.wave-readout{padding:8px 14px 13px;display:grid;gap:5px;border-top:1px solid var(--line)}
+.wave-readout p{font-size:13px;overflow-wrap:anywhere}
+.wave-readout .readout-head strong{font-size:13px}
+.wave-readout .readout-stats{color:#cdd3d6;font-size:12px}
+.wave-readout .readout-first strong{color:#ff8d83;font-size:15px}
+.wave-readout .readout-event strong{color:var(--accent);font-size:15px}
+.wave-readout .offscreen-note{color:#e7b86a}
+.wave-readout .readout-empty{color:var(--muted)}
+.wave-readout .play-event{min-height:30px;padding:4px 12px;font-size:13px;margin-right:6px}
 .audio-line audio{width:100%;height:40px}
 .wav-import{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
 .wav-import select{min-width:0}
