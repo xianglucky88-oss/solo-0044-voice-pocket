@@ -9,3 +9,13 @@ export function detect([left,right],rate,threshold) {
   }
   return { flags,window };
 }
+
+// 分带检测的实现位于 bands.mjs；这里再导出，方便从 detector 模块取用。
+export {
+  detectBand,
+  detectBands,
+  bandDetect,
+  bandLevels,
+  splitBands,
+  rmsStereo as bandRms,
+} from './bands.mjs';
