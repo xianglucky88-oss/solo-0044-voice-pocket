@@ -15,6 +15,7 @@ export function updateDocument(text,path,value) {
   const document=parseDocument(text);
   let target=document;
   for(const key of path.slice(0,-1)) {
+    if(target[key]===undefined) target[key]=key==='handover'?{enabled:false,penalty:3,maxGap:1}:{};
     if(!target[key] || typeof target[key]!=='object') throw new Error('源文档缺少可编辑参数');
     target=target[key];
   }

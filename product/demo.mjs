@@ -15,9 +15,10 @@ export function demo() {
   });
   const bed=media(4,t=>(.17*Math.sin(tau*110*t)+.08*Math.sin(tau*164.81*t))*Math.min(1,t*12,(4-t)*12));
   return { id:'gallery-narration', duration:4000, rate:24000,
-    tracks:[{id:'read-one',bus:'voice',wav:voice,start:340,trim:0,length:1200,gain:0,pan:-.12},
-      {id:'read-two',bus:'voice',wav:voice,start:2150,trim:430,length:1250,gain:-2,pan:.08},
+    tracks:[{id:'read-one',bus:'voice',wav:voice,start:340,trim:0,length:1200,gain:0,pan:-.12,speaker:'host'},
+      {id:'read-two',bus:'voice',wav:voice,start:1300,trim:430,length:1250,gain:-2,pan:.08,speaker:'guest'},
       {id:'floor-tone',bus:'bed',wav:bed,start:0,trim:0,length:4000,gain:0,pan:0}],
     duck:{threshold:-28,depth:15,attack:45,release:260},
+    handover:{enabled:true,penalty:3,maxGap:1},
   };
 }

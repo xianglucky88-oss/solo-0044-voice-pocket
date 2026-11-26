@@ -3,7 +3,7 @@ import { artifact, decode, get, post } from './api.mjs';
 import { mountFields } from './fields.mjs';
 import { parseDocument, readFile, updateDocument } from './documents.mjs';
 import { refreshVersions } from './versions.mjs';
-import { fields, present, mountImport } from './surface.mjs';
+import { fields, present, mountImport, mountSpeakers } from './surface.mjs';
 
 const editor=$('document'), status=$('status'), stage=$('stage');
 const actions=['demo','freeze','render','import'].map($);
@@ -23,6 +23,7 @@ function setDocument(document) {
     try { setDocument(updateDocument(editor.value,keys,value)); dirty(); }
     catch(error) { note(error.message,true); }
   });
+  mountSpeakers($('speaker-marks'),()=>parseDocument(editor.value),document=>{setDocument(document);dirty();},message=>note(message,true));
 }
 
 async function task(fn) {

@@ -3,3 +3,4 @@
 .audio-line audio{width:100%;height:40px}
 .wav-import{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
 .wav-import select{min-width:0}
+.speaker-mark{margin-top:8px}

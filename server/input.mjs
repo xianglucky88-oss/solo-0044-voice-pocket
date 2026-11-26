@@ -25,6 +25,11 @@ export function number(value, min, max, label, integer = false) {
   return value;
 }
 
+export function flag(value, label) {
+  requireThat(typeof value === 'boolean', `${label} 需要布尔值`);
+  return value;
+}
+
 export function choice(value, allowed, label) {
   requireThat(allowed.includes(value), `${label} 允许：${allowed.join('、')}`);
   return value;

@@ -10,7 +10,8 @@
         "对白侧链",
         "起压与回升",
         "峰值与 PCM 裁限",
-        "导入文档"
+        "导入文档",
+        "抢话交接"
       ]
     },
     {
@@ -19,7 +20,8 @@
       "role": [
         "双总线混音",
         "源裁边与混音对齐",
-        "对白侧链"
+        "对白侧链",
+        "抢话交接"
       ]
     },
     {
@@ -30,7 +32,8 @@
         "源裁边与混音对齐",
         "对白侧链",
         "起压与回升",
-        "峰值与 PCM 裁限"
+        "峰值与 PCM 裁限",
+        "抢话交接"
       ]
     },
     {
@@ -77,7 +80,15 @@
       "path": "product/envelope.mjs",
       "role": [
         "对白侧链",
-        "起压与回升"
+        "起压与回升",
+        "抢话交接"
+      ]
+    },
+    {
+      "id": "product-handover",
+      "path": "product/handover.mjs",
+      "role": [
+        "抢话交接"
       ]
     },
     {
@@ -141,6 +152,25 @@
     }
   ],
   "workflows": [
+    {
+      "id": "handover",
+      "name": "抢话交接",
+      "entry": "POST /api/preview 的 tracks.speaker、handover",
+      "success": "每 10 ms 窗只让一位达标者发声，按扣分与容许空窗求全稿最高总分，底声跟随话筒占用",
+      "failure": "未标记主持人或嘉宾、非法扣分或空窗数拒绝；模式关闭时沿用原试听",
+      "verification": "node tools/workflow.mjs handover",
+      "steps": [
+        "从 POST /api/preview 的 tracks.speaker、handover 提交或读取数据",
+        "每 10 ms 窗只让一位达标者发声，按扣分与容许空窗求全稿最高总分，底声跟随话筒占用"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-buses",
+        "product-handover",
+        "product-mix",
+        "product-envelope"
+      ]
+    },
     {
       "id": "proof",
       "name": "双总线混音",
