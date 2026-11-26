@@ -4,10 +4,11 @@ import { mountFields } from './fields.mjs';
 import { parseDocument, readFile, updateDocument } from './documents.mjs';
 import { refreshVersions } from './versions.mjs';
 import { fields, present, mountImport } from './surface.mjs';
+import { mountChannels } from './channel-select.mjs';
 
 const editor=$('document'), status=$('status'), stage=$('stage');
 const actions=['demo','freeze','render','import'].map($);
-let metadata,busy=false,dispose,url;
+let metadata,busy=false,dispose,url,refreshChannels;
 
 function note(message,error=false) { status.value=message; status.dataset.error=String(error); }
 
@@ -23,17 +24,18 @@ function setDocument(document) {
     try { setDocument(updateDocument(editor.value,keys,value)); dirty(); }
     catch(error) { note(error.message,true); }
   });
+  refreshChannels?.();
 }
 
 async function task(fn) {
   if(busy) return;
   busy=true; for(const action of actions) action.disabled=true;
-  editor.readOnly=true; $('controls').inert=true; $('editor-extras').inert=true;
+  editor.readOnly=true; for(const id of ['controls','channels','editor-extras']) $(id).inert=true;
   try { await fn(); }
   catch(error) { note(error.message,true); }
   finally {
     busy=false; for(const action of actions) action.disabled=false;
-    editor.readOnly=false; $('controls').inert=false; $('editor-extras').inert=false;
+    editor.readOnly=false; for(const id of ['controls','channels','editor-extras']) $(id).inert=false;
   }
 }
 
@@ -92,5 +94,6 @@ editor.onchange=()=>{
   catch(error) {note(error.message,true);}
 };
 mountImport?.($('editor-extras'),()=>parseDocument(editor.value),document=>{setDocument(document);dirty();},message=>note(message,true));
+refreshChannels=mountChannels($('channels'),()=>parseDocument(editor.value),next=>{setDocument(next);dirty();},message=>note(message,true));
 $('inspection').append(el('p','等待校样','muted'));
 await task(async()=>{await loadDemo();await listVersions();});

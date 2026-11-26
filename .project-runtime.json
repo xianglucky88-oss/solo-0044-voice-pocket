@@ -18,6 +18,10 @@
       "command": "node tools/workflow.mjs trim"
     },
     {
+      "workflow_id": "channels",
+      "command": "node tools/workflow.mjs channels"
+    },
+    {
       "workflow_id": "duck",
       "command": "node tools/workflow.mjs duck"
     },

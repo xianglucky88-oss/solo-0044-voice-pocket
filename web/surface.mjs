@@ -11,8 +11,11 @@ export function present({stage,inspect,summary,document,url}) {
   const bar=el('div',undefined,'transport audio-line');bar.append(audio);
   const db=amplitude=>amplitude>0?`${(20*Math.log10(amplitude)).toFixed(1)} dBFS`:'−∞ dBFS';
   stage.append(waveform(summary,audio),bar,metrics([['左峰值',db(summary.leftPeak)],['右峰值',db(summary.rightPeak)],['超幅帧',summary.clips]]));
+  const route=track=>Array.isArray(track.channels) && track.channels.length
+    ? `${track.channels.map(channel=>`第 ${channel} 路`).join(' → ')}${track.reference?` · 参考第 ${track.reference} 路`:''}`
+    : '原单/双声道';
   inspect.append(el('h4','片段与电平'),checklist([
-    ...document.tracks.map(track=>`${track.id} · ${track.bus==='voice'?'对白':'底声'} · ${track.start}–${track.start+track.length} ms`),
+    ...document.tracks.map(track=>`${track.id} · ${track.bus==='voice'?'对白':'底声'} · ${track.start}–${track.start+track.length} ms · ${route(track)}`),
     `触发窗口：${summary.activeWindows} × 10 ms`,`${summary.rate} Hz · ${summary.frames.toLocaleString()} 帧`,
     ...(summary.clips?['输出 WAV 已将超幅样本裁剪至 PCM 边界']:[]),
   ]));

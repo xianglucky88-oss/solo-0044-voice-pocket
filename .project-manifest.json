@@ -7,6 +7,7 @@
       "role": [
         "双总线混音",
         "源裁边与混音对齐",
+        "四声道选路与检测参考",
         "对白侧链",
         "起压与回升",
         "峰值与 PCM 裁限",
@@ -19,6 +20,7 @@
       "role": [
         "双总线混音",
         "源裁边与混音对齐",
+        "四声道选路与检测参考",
         "对白侧链"
       ]
     },
@@ -28,6 +30,7 @@
       "role": [
         "双总线混音",
         "源裁边与混音对齐",
+        "四声道选路与检测参考",
         "对白侧链",
         "起压与回升",
         "峰值与 PCM 裁限"
@@ -54,7 +57,8 @@
       "id": "product-wave-read",
       "path": "product/wave-read.mjs",
       "role": [
-        "源裁边与混音对齐"
+        "源裁边与混音对齐",
+        "四声道选路与检测参考"
       ]
     },
     {
@@ -138,6 +142,14 @@
       "role": [
         "重启后复取"
       ]
+    },
+    {
+      "id": "product-channels",
+      "path": "product/channels.mjs",
+      "role": [
+        "四声道选路与检测参考",
+        "导入文档"
+      ]
     }
   ],
   "workflows": [
@@ -175,6 +187,25 @@
         "product-document",
         "product-wave-read",
         "product-resample",
+        "product-buses",
+        "product-mix"
+      ]
+    },
+    {
+      "id": "channels",
+      "name": "四声道选路与检测参考",
+      "entry": "POST /api/preview 的 tracks.channels、reference",
+      "success": "每片段按选定声道监听，参考声道只参与检测",
+      "failure": "格式不符、帧不完整或声道不存在时拒绝并保留当前校样",
+      "verification": "node tools/workflow.mjs channels",
+      "steps": [
+        "从 POST /api/preview 的 tracks.channels、reference 提交或读取数据",
+        "每片段按选定声道监听，参考声道只参与检测"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-channels",
+        "product-wave-read",
         "product-buses",
         "product-mix"
       ]
@@ -336,7 +367,8 @@
       "recovery_rollback",
       "versioning_audit",
       "idempotency",
-      "concurrency"
+      "concurrency",
+      "derived_constraints"
     ]
   }
 }

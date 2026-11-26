@@ -1,4 +1,5 @@
 import { el } from './dom.mjs';
+import { channelCount } from './channel-select.mjs';
 
 export function mountImport(container,read,write,onError) {
   const row=el('div',undefined,'wav-import'), picker=el('select'), button=el('button','替换 WAV'), input=el('input');
@@ -24,7 +25,11 @@ export function mountImport(container,read,write,onError) {
       for(let i=0;i<data.length;i+=8192)raw+=String.fromCharCode(...data.subarray(i,i+8192));
       const document=read(), track=document.tracks.find(row=>row.id===id);
       if(!track)throw new Error('目标片段已移除');
-      track.wav=btoa(raw);write(document);
-    }catch(error){onError(error.message);}
+      track.wav=btoa(raw);
+      // A channel selection only applies to a four-channel take; replacing the
+      // source with a mono/stereo WAV clears it rather than keeping a route that
+      // would point past the new material.
+      if(channelCount(track.wav)!==4){delete track.channels;delete track.reference;}
+      write(document);    }catch(error){onError(error.message);}
   };
 }

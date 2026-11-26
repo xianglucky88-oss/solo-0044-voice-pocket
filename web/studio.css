@@ -3,3 +3,12 @@
 .audio-line audio{width:100%;height:40px}
 .wav-import{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
 .wav-import select{min-width:0}
+#channels{padding:13px 15px;border-bottom:1px solid var(--line)}
+#channels .note{margin:0}
+.channel-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.channel-row:last-child{border-bottom:none;padding-bottom:0}
+.channel-row:first-child{padding-top:0}
+.channel-title{margin:0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.channel-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,110px);align-items:center;gap:10px}
+.channel-field .channel-label{color:var(--muted)}
+.channel-field select{min-width:0;min-height:27px;padding:3px 6px}

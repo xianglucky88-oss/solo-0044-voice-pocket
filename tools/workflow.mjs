@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start } from '../server.mjs';
-import { checks } from './product-checks.mjs';
+import { checks, fieldDocument } from './product-checks.mjs';
 
 const storage=await mkdtemp(join(tmpdir(),'media-workflow-'));
 let server;
@@ -58,6 +58,34 @@ try {
       await writeFile(join(storage,`${id}.json`),'{}');
       await read(await get(`/api/library/${id}`),409);
       await read(await get(`/api/library/${id}/asset`),409);
+    },
+    channels:async()=>{
+      await checks({document, preview, rejected}).channels();
+      // Freezing keeps the mother source and the selection, and a reopened
+      // version can be reselected without re-importing or re-trimming.
+      const take=fieldDocument({reference:1});
+      const frozen=await save(take);
+      await close(); await open();
+      const record=await read(await get(`/api/library/${frozen.id}`));
+      assert.equal(record.document.tracks[0].wav,take.tracks[0].wav);
+      assert.equal(record.document.tracks[0].trim,take.tracks[0].trim);
+      assert.deepEqual(record.document.tracks[0].channels,[3]);
+      assert.equal(record.document.tracks[0].reference,1);
+      assert.deepEqual(record.document.tracks[1].channels,[4,2]);
+      // Reselection uses the frozen draft, not a fresh import: only the channel
+      // fields change, and the result is a new version.
+      const reselected={...record.document,tracks:[
+        {...record.document.tracks[0],channels:[3],reference:undefined},
+        {...record.document.tracks[1],channels:[2,4]},
+      ].map(track=>Object.fromEntries(Object.entries(track).filter(([,value])=>value!==undefined)))};
+      const previewed=await preview(reselected);
+      assert.equal(previewed.summary.activeWindows,20);
+      assert.notEqual((await save(reselected,201)).id,frozen.id);
+      // A bad draft leaves the current proof and the frozen version untouched.
+      const latest=(await read(await get('/api/library'))).map(entry=>entry.id);
+      await read(await send('/api/library',{...take,tracks:[{...take.tracks[0],channels:[9]}]}),422);
+      assert.deepEqual((await read(await get('/api/library'))).map(entry=>entry.id),latest);
+      assert.equal((await read(await get(`/api/library/${frozen.id}`))).document.tracks[0].reference,1);
     },
     ...checks({document, preview, rejected}),
   };
