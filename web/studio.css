@@ -3,3 +3,12 @@
 .audio-line audio{width:100%;height:40px}
 .wav-import{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
 .wav-import select{min-width:0}
+
+.handoff{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.handoff-file{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line,#343a3e);border-radius:8px;background:var(--surface,#1b1e21);color:inherit;text-decoration:none;font-size:13px}
+.handoff-file:hover{border-color:var(--accent,#b8dfae)}
+.handoff-file[data-blocked="true"]{opacity:.45;pointer-events:none}
+.handoff-size{color:var(--muted,#a8afb3);font-size:11px}
+.handoff-note{flex-basis:100%;font-size:12px;color:var(--muted,#a8afb3)}
+.handoff-note[data-state="ready"]{color:var(--accent,#b8dfae)}
+.handoff-note[data-state="blocked"]{color:#f1a7a0}

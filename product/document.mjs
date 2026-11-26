@@ -5,7 +5,7 @@ export function normalize(input) {
   const duration=number(input.duration,100,12000,'混音时长 ms',true);
   const tracks=unique(list(input.tracks,1,12,'片段').map(row=>{
     object(row,'片段');
-    const wave=decodeWave(row.wav);
+    const wave=decodeWave(row.wav,{pcmOnly:true});
     const start=number(row.start,0,duration-1,'时间线起点',true);
     const trim=number(row.trim,0,Math.ceil(wave.frames*1000/wave.rate)-1,'源起点',true);
     const length=number(row.length,1,duration-start,'片段长度',true);
