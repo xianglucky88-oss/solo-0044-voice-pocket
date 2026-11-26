@@ -25,5 +25,5 @@ export function decodeWave(value) {
   requireThat(format && data && data.length>0 && data.length%(format.channels*2)===0,'WAV PCM 帧不完整');
   const frames=data.length/(format.channels*2);
   requireThat(frames<=format.rate*12,'单个声音最长 12 秒');
-  return { ...format, frames, sample:(i,c)=>data.readInt16LE((i*format.channels+c)*2)/32768 };
+  return { ...format, frames, data, sample:(i,c)=>data.readInt16LE((i*format.channels+c)*2)/32768 };
 }

@@ -3,6 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start } from '../server.mjs';
+import { decodeWave } from '../product/wave-read.mjs';
+import { encodeWave } from '../product/wave-write.mjs';
 import { checks } from './product-checks.mjs';
 
 const storage=await mkdtemp(join(tmpdir(),'media-workflow-'));
@@ -58,6 +60,54 @@ try {
       await writeFile(join(storage,`${id}.json`),'{}');
       await read(await get(`/api/library/${id}`),409);
       await read(await get(`/api/library/${id}/asset`),409);
+    },
+    sync:async()=>{
+      await checks({document,preview,rejected}).sync();
+      // Freeze a good version, then confirm a draft whose middle mark moves to
+      // 800–802 ms (still inside the 500–1000 ms span) cannot align: the freeze
+      // is refused, no version is added, and the previous version stays.
+      const rate=48000;
+      const take=encodeWave(Float64Array.from({length:rate*0.7},(_,i)=>Math.sin(i/40)*.3),null,rate).toString('base64');
+      const aligned={id:'sync-draft',duration:1200,rate:48000,duck:{threshold:-60,depth:0,attack:0,release:0},tracks:[
+        {id:'dialogue',bus:'voice',wav:take,start:500,length:500,gain:0,pan:0,source:{from:100,to:620},
+         sync:[{source:200,program:[598,600]},{source:400,program:[794,796]},{source:600,program:[990,992]}]}]};
+      const {id}=await save(aligned);
+      const broken={...aligned,tracks:[{...aligned.tracks[0],
+        sync:[{source:200,program:[598,600]},{source:400,program:[800,802]},{source:600,program:[990,992]}]}]};
+      await read(await send('/api/library',broken),422);
+      assert.deepEqual((await read(await get('/api/library'))).map(entry=>entry.id),[id]);
+    },
+    source:async()=>{
+      // Freeze the spec's exact 48 kHz case so the worked numbers are verified
+      // end to end through the real route.
+      const rate=48000;
+      const take=encodeWave(Float64Array.from({length:rate*0.7},(_,i)=>Math.sin(i/40)*.3),null,rate).toString('base64');
+      const takeDoc={id:'sync-take',duration:1200,rate:48000,duck:{threshold:-60,depth:0,attack:0,release:0},tracks:[
+        {id:'dialogue',bus:'voice',wav:take,start:500,trim:100,length:500,gain:0,pan:0,source:{from:100,to:620},
+         sync:[{source:200,program:[598,600]},{source:400,program:[794,796]},{source:600,program:[990,992]}]}]};
+      const {id}=await save(takeDoc);
+      const source=async(track,from,to)=>{
+        const response=await get(`/api/library/${id}/source?track=${track}&from=${from}&to=${to}`);
+        assert.equal(response.status,200,await response.clone().text());
+        return {response,pcm:Buffer.from(await response.arrayBuffer())};
+      };
+      // Program 795–894 ms -> source frames 19200..24025 (half-open), 4825 frames.
+      const clip=await source('dialogue',795,894);
+      assert.equal(clip.response.headers.get('content-type'),metadata.asset);
+      const pcm=decodeWave(clip.pcm.toString('base64'));
+      assert.equal(pcm.rate,48000); assert.equal(pcm.channels,1); assert.equal(pcm.frames,4825);
+      assert.equal(clip.response.headers.get('x-source-first-frame'),'19200');
+      const whole=decodeWave(take);
+      assert.equal(pcm.sample(0,0),whole.sample(19200,0));
+      assert.equal(pcm.sample(4824,0),whole.sample(24024,0));
+      // Recovery reads the frozen record, so a changed draft is irrelevant.
+      const broken={...takeDoc,tracks:[{...takeDoc.tracks[0],sync:[{source:200,program:[598,600]},{source:400,program:[800,802]},{source:600,program:[990,992]}]}]};
+      await read(await send('/api/preview',broken),422);
+      assert.equal((await source('dialogue',795,894)).pcm.length,clip.pcm.length);
+      // Out-of-range or empty selections report instead of returning audio.
+      await read(await get(`/api/library/${id}/source?track=dialogue&from=100&to=200`),422);
+      await read(await get(`/api/library/${id}/source?track=dialogue&from=795&to=795`),422);
+      await read(await get(`/api/library/${id}/source?track=unknown&from=795&to=894`),422);
     },
     ...checks({document, preview, rejected}),
   };

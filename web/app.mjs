@@ -2,7 +2,7 @@ import { $, el } from './dom.mjs';
 import { artifact, decode, get, post } from './api.mjs';
 import { mountFields } from './fields.mjs';
 import { parseDocument, readFile, updateDocument } from './documents.mjs';
-import { refreshVersions } from './versions.mjs';
+import { refreshVersions, mountRecovery as mountVersionRecovery } from './versions.mjs';
 import { fields, present, mountImport } from './surface.mjs';
 
 const editor=$('document'), status=$('status'), stage=$('stage');
@@ -68,8 +68,14 @@ async function listVersions() {
   await refreshVersions($('versions'),id=>task(async()=>{
     const [record,blob]=await Promise.all([get(`/api/library/${id}`),artifact(id)]);
     await display(record.document,record.summary,blob);
-    showDownload(id); note(`冻结版本 ${id.slice(0,12)}`);
+    showDownload(id); await showRecovery(id); note(`冻结版本 ${id.slice(0,12)}`);
   }));
+}
+
+// Original-speech recovery works off the frozen version, not the draft: after
+// editing the draft or reopening the page the same selection still resolves.
+async function showRecovery(id) {
+  await mountVersionRecovery($('recovery'),id,message=>note(message,Boolean(message)),()=>note('已取回当时录音原声'));
 }
 
 $('demo').onclick=()=>task(loadDemo);
@@ -79,7 +85,7 @@ $('freeze').onclick=()=>task(async()=>{
   const saved=await post('/api/library',parseDocument(editor.value));
   const [record,blob]=await Promise.all([get(`/api/library/${saved.id}`),artifact(saved.id)]);
   await display(record.document,saved.summary,blob);
-  showDownload(saved.id); await listVersions(); note(`${saved.created?'已冻结':'已复用'} ${saved.id.slice(0,12)}`);
+  showDownload(saved.id); await showRecovery(saved.id); await listVersions(); note(`${saved.created?'已冻结':'已复用'} ${saved.id.slice(0,12)}`);
 });
 $('import').onclick=()=>$('file').click();
 $('file').onchange=()=>task(async()=>{
@@ -93,4 +99,9 @@ editor.onchange=()=>{
 };
 mountImport?.($('editor-extras'),()=>parseDocument(editor.value),document=>{setDocument(document);dirty();},message=>note(message,true));
 $('inspection').append(el('p','等待校样','muted'));
-await task(async()=>{await loadDemo();await listVersions();});
+await task(async()=>{
+  await loadDemo(); await listVersions();
+  // A fresh page still offers recovery from the newest frozen version.
+  const versions=await get('/api/library');
+  if(versions.length) await showRecovery(versions[0].id);
+});

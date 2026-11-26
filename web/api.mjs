@@ -19,6 +19,18 @@ export async function artifact(id) {
   return (await checked(`/api/library/${id}/asset`)).blob();
 }
 
+// Original recording frames of one dialogue track over a program-time range,
+// read from a frozen version so drafts and page state do not affect it.
+export async function sourceClip(id,track,from,to) {
+  const response=await checked(`/api/library/${id}/source?track=${encodeURIComponent(track)}&from=${from}&to=${to}`);
+  return {
+    blob:await response.blob(),
+    rate:Number(response.headers.get('X-Source-Rate')),
+    channels:Number(response.headers.get('X-Source-Channels')),
+    frames:Number(response.headers.get('X-Source-Frames')),
+  };
+}
+
 export function decode(base64,type) {
   return new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],{type});
 }

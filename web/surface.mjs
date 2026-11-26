@@ -16,5 +16,12 @@ export function present({stage,inspect,summary,document,url}) {
     `触发窗口：${summary.activeWindows} × 10 ms`,`${summary.rate} Hz · ${summary.frames.toLocaleString()} 帧`,
     ...(summary.clips?['输出 WAV 已将超幅样本裁剪至 PCM 边界']:[]),
   ]));
+  const fits=summary.alignments??[];
+  if(fits.length) {
+    const phrase=speed=>`${(speed*100).toFixed(3)}%`;
+    inspect.append(el('h4','对白同步'),checklist(fits.map(fit=>
+      `${fit.id} · 匀速 ${phrase(fit.speed)} · 源 ${fit.sourceStart.toFixed(1)}–${fit.sourceEnd.toFixed(1)} ms`+
+      ` · 标记 ${fit.marks.map(mark=>`${mark.source}→${mark.program.toFixed(2)} ms`).join('，')}`)));
+  }
   return ()=>{audio.pause();audio.removeAttribute('src');audio.load();};
 }

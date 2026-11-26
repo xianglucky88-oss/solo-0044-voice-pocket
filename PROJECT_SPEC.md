@@ -12,6 +12,8 @@
 - 增益以 dB 表示；单声道为等功率声像，双声道为电平平衡。`bus` 为 `voice` 或 `bed`。对白以合成后左右均方能量在 10 ms 窗中检测，不分析文本、语义或对白分离。
 - 检测达到阈值时只调低底声至给定 dB；`attack` 与 `release` 为从满刻度到目标刻度的线性振幅渐变时长，允许 0 ms。此为离线处理，每段窗口内使用该窗口整体 RMS。
 - 报告量化前左右峰值及任何声道越界的帧数；WAV 写出时饱和，并不自动做峰值归一。源文档区可替换已有片段的 WAV；需自行确保新源满足原裁边。
+- 同步标记：片段可带授权源范围 `source`（`{from,to}` 毫秒，半开录音段）与 2–16 个 `sync` 标记，每个标记给出授权范围内的源采样边界 `source` 与节目段内含两端的时间范围 `program`（单值即一个时刻）。片段保持原 `start`/`length`（播放含首不含尾），整段以同一恒定速度回放；标记按线性关系落在各自范围内，整段须完全落在授权录音内，映射可抵达授权右边界但不越过。可行解中取最接近原速的速度，同速时取段首源位置最靠近授权起点者；无解时不产出校样。无标记的片段维持原裁边与速度。
+- 原声复取：`GET /api/library/:id/source?track=&from=&to=` 从冻结版选取对白片段的节目时间（半开），按该版实际对齐关系换算后，返回采样时刻落在对应源区间内的原始帧 WAV，保持原采样率、声道与采样值。越界、超出录音或无帧时返回 422，界面提示；复取仅依赖冻结记录，原页面关闭或草稿改动后仍可用。
 
 ## 工作流
 
@@ -19,6 +21,8 @@
 | --- | --- | --- | --- | --- |
 | 双总线混音 | `POST /api/preview` | 生成指定采样率的立体声 PCM WAV 与波形 | 无效声源或时间线不产出校样 | `node tools/workflow.mjs proof` |
 | 源裁边与混音对齐 | `POST /api/preview 的 tracks` | 严格按源选段和全局节目刻度重采样 | 源读越界或节目段过长拒绝 | `node tools/workflow.mjs trim` |
+| 对白同步 | `POST /api/preview 的 tracks.sync、source` | 恒定速度下所有标记落入各自节目范围 | 标记越界或无法共存时拒绝 | `node tools/workflow.mjs sync` |
+| 原声复取 | `GET /api/library/:id/source` | 按冻结版对齐关系返回原采样率原声 WAV | 越界或无帧提示 422 | `node tools/workflow.mjs source` |
 | 对白侧链 | `POST /api/preview 的 duck.threshold、duck.depth` | 对白检测只控制底声；无活动时底声保真 | 非法门限或压低深度拒绝 | `node tools/workflow.mjs duck` |
 | 起压与回升 | `POST /api/preview 的 duck.attack、duck.release` | 在活动翻转时从当前增益沿各方向连续变化 | 非法时长拒绝；零时长立即到目标 | `node tools/workflow.mjs slew` |
 | 峰值与 PCM 裁限 | `POST /api/preview 的 tracks.gain` | 超幅以量化前信号计数，输出 WAV 饱和到合法值 | 非 PCM 输入拒绝 | `node tools/workflow.mjs clipping` |
@@ -32,17 +36,18 @@
 
 | 模块 | 参与的生产工作流 |
 | --- | --- |
-| `product/document.mjs` | 双总线混音、源裁边与混音对齐、对白侧链、起压与回升、峰值与 PCM 裁限、导入文档 |
-| `product/buses.mjs` | 双总线混音、源裁边与混音对齐、对白侧链 |
-| `product/mix.mjs` | 双总线混音、源裁边与混音对齐、对白侧链、起压与回升、峰值与 PCM 裁限 |
-| `product/wave-write.mjs` | 双总线混音、峰值与 PCM 裁限 |
+| `product/document.mjs` | 双总线混音、源裁边与混音对齐、对白同步、对白侧链、起压与回升、峰值与 PCM 裁限、导入文档 |
+| `product/buses.mjs` | 双总线混音、源裁边与混音对齐、对白同步、对白侧链 |
+| `product/align.mjs` | 对白同步、原声复取 |
+| `product/mix.mjs` | 双总线混音、源裁边与混音对齐、对白同步、对白侧链、起压与回升、峰值与 PCM 裁限 |
+| `product/wave-write.mjs` | 双总线混音、峰值与 PCM 裁限、原声复取 |
 | `product/index.mjs` | 双总线混音、导入文档、冻结校样 |
 | `product/wave-read.mjs` | 源裁边与混音对齐 |
 | `product/resample.mjs` | 源裁边与混音对齐 |
 | `product/detector.mjs` | 对白侧链、起压与回升 |
 | `product/envelope.mjs` | 对白侧链、起压与回升 |
 | `product/meters.mjs` | 峰值与 PCM 裁限 |
-| `server/router.mjs` | 导入文档、冻结校样、下载版本产物、重启后复取、完整性复核 |
+| `server/router.mjs` | 导入文档、冻结校样、下载版本产物、重启后复取、完整性复核、原声复取 |
 | `server/request-body.mjs` | 导入文档 |
 | `server/library.mjs` | 冻结校样、下载版本产物、重启后复取、完整性复核 |
 | `server/canonical.mjs` | 冻结校样、下载版本产物、重启后复取、完整性复核 |

@@ -18,6 +18,10 @@
       "command": "node tools/workflow.mjs trim"
     },
     {
+      "workflow_id": "sync",
+      "command": "node tools/workflow.mjs sync"
+    },
+    {
       "workflow_id": "duck",
       "command": "node tools/workflow.mjs duck"
     },
@@ -40,6 +44,10 @@
     {
       "workflow_id": "download",
       "command": "node tools/workflow.mjs download"
+    },
+    {
+      "workflow_id": "source",
+      "command": "node tools/workflow.mjs source"
     },
     {
       "workflow_id": "reopen",

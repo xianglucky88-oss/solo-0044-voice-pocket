@@ -7,10 +7,19 @@
       "role": [
         "双总线混音",
         "源裁边与混音对齐",
+        "对白同步",
         "对白侧链",
         "起压与回升",
         "峰值与 PCM 裁限",
         "导入文档"
+      ]
+    },
+    {
+      "id": "product-align",
+      "path": "product/align.mjs",
+      "role": [
+        "对白同步",
+        "原声复取"
       ]
     },
     {
@@ -19,6 +28,7 @@
       "role": [
         "双总线混音",
         "源裁边与混音对齐",
+        "对白同步",
         "对白侧链"
       ]
     },
@@ -28,6 +38,7 @@
       "role": [
         "双总线混音",
         "源裁边与混音对齐",
+        "对白同步",
         "对白侧链",
         "起压与回升",
         "峰值与 PCM 裁限"
@@ -38,7 +49,8 @@
       "path": "product/wave-write.mjs",
       "role": [
         "双总线混音",
-        "峰值与 PCM 裁限"
+        "峰值与 PCM 裁限",
+        "原声复取"
       ]
     },
     {
@@ -47,7 +59,8 @@
       "role": [
         "双总线混音",
         "导入文档",
-        "冻结校样"
+        "冻结校样",
+        "原声复取"
       ]
     },
     {
@@ -95,7 +108,8 @@
         "冻结校样",
         "下载版本产物",
         "重启后复取",
-        "完整性复核"
+        "完整性复核",
+        "原声复取"
       ]
     },
     {
@@ -177,6 +191,43 @@
         "product-resample",
         "product-buses",
         "product-mix"
+      ]
+    },
+    {
+      "id": "sync",
+      "name": "对白同步",
+      "entry": "POST /api/preview 的 tracks.sync、source",
+      "success": "恒定速度下所有标记落入各自节目范围",
+      "failure": "标记越界或无法共存时拒绝",
+      "verification": "node tools/workflow.mjs sync",
+      "steps": [
+        "从 POST /api/preview 的 tracks.sync、source 提交或读取数据",
+        "恒定速度下所有标记落入各自节目范围"
+      ],
+      "module_ids": [
+        "product-document",
+        "product-align",
+        "product-buses",
+        "product-mix"
+      ]
+    },
+    {
+      "id": "source",
+      "name": "原声复取",
+      "entry": "GET /api/library/:id/source",
+      "success": "按冻结版对齐关系返回原采样率原声 WAV",
+      "failure": "越界或无帧提示 422",
+      "verification": "node tools/workflow.mjs source",
+      "steps": [
+        "从 GET /api/library/:id/source 提交或读取数据",
+        "按冻结版对齐关系返回原采样率原声 WAV"
+      ],
+      "module_ids": [
+        "server-router",
+        "server-library",
+        "server-canonical",
+        "product-align",
+        "product-wave-write"
       ]
     },
     {
@@ -336,7 +387,8 @@
       "recovery_rollback",
       "versioning_audit",
       "idempotency",
-      "concurrency"
+      "concurrency",
+      "derived_constraints"
     ]
   }
 }
