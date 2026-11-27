@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>留声隙 · 展陈试听</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/layout.css">
+  <link rel="stylesheet" href="/studio.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><h1>留声隙</h1><span class="tag">展陈音轨试听</span></div>
+  </header>
+  <main>
+    <div class="record">
+      <div><span class="eyebrow">当次试听入口</span><h2 id="session-name">载入中</h2></div>
+      <output id="status" role="status" aria-live="polite">正在打开试听…</output>
+    </div>
+    <section class="stage" aria-labelledby="stage-title">
+      <div class="panel-head"><h3 id="stage-title">校样试听</h3></div>
+      <div id="stage"><p class="muted">可任意前后跳转，浏览器只按请求取得对应片段。</p></div>
+    </section>
+  </main>
+  <script type="module" src="/listen.mjs"></script>
+</body>
+</html>
